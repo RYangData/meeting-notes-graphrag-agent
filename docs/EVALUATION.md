@@ -52,7 +52,7 @@ The query embeddings use the provider recorded in the index. With `EMBED_PROVIDE
 
 ```bash
 cd app && npm run dev            # with a model key in app/.env.local
-python eval/run_agent_eval.py --base http://localhost:3000 --archs A,B,C --runs 3
+python eval/run_agent_eval.py --base http://127.0.0.1:3000 --archs A,B,C --runs 3
 ```
 
 Each question runs `--runs` times per architecture. For every run the harness records the meetings the agent

@@ -75,7 +75,8 @@ export default function GraphPage() {
   // Build the 3D force graph once data is loaded. three.js touches WebGL/window
   // globals → dynamic import inside the effect (client-only) to avoid Next SSR.
   useEffect(() => {
-    if (!data || !containerRef.current) return;
+    const container = containerRef.current;
+    if (!data || !container) return;
     setStatus("layout");
     let cancelled = false;
     let fg: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -143,7 +144,7 @@ export default function GraphPage() {
     return () => {
       cancelled = true;
       try { fg?._destructor?.(); } catch { /* noop */ }
-      if (containerRef.current) containerRef.current.innerHTML = "";
+      container.innerHTML = "";
       fgRef.current = null;
     };
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps

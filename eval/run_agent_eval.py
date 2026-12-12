@@ -3,7 +3,7 @@ then score (a) recall of the meetings the agent surfaced against the gold set an
 LLM judge. Records wall-clock latency.
 
     cd app && npm run dev                      # in another terminal, with ANTHROPIC_API_KEY set
-    python eval/run_agent_eval.py --base http://localhost:3000 --archs A,B,C --runs 3
+    python eval/run_agent_eval.py --base http://127.0.0.1:3000 --archs A,B,C --runs 3
 
 Needs a model key for the app and for the judge. Responses are cached in eval/results/agent_cache/.
 """
@@ -50,7 +50,7 @@ def call_agent(base: str, query: str, arch: str, timeout: int = 300) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--base", default="http://localhost:3000")
+    ap.add_argument("--base", default="http://127.0.0.1:3000")
     ap.add_argument("--evalset", default="eval/datasets/sample_evalset.json")
     ap.add_argument("--archs", default="A,B,C")
     ap.add_argument("--runs", type=int, default=3)
