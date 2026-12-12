@@ -48,27 +48,122 @@ export EMBED_PROVIDER=cohere COHERE_API_KEY=...   # or EMBED_PROVIDER=bedrock wi
 
 ```mermaid
 flowchart LR
-  subgraph Offline["Indexing (Python, meetgraph/)"]
+  subgraph Index["Indexing: python -m meetgraph.build"]
     direction TB
-    raw[meeting files<br/>JSON or Markdown] --> load[load + validate<br/>chunk notes and transcripts]
-    load --> emb[embed chunks]
-    load --> anchors[people + organisations<br/>from attendee lists]
-    load --> ext[LLM extraction<br/>against the schema]
-    anchors & ext --> merge[merge duplicates<br/>+ temporal edges]
-    emb & merge --> art[/static artifacts<br/>index.json · embeddings.bin · graph.json/]
+    files[("meeting files<br/>.json or .md")]
+    ami["adapters/ami.py<br/>optional AMI download"]
+    load["loader.py + text.py<br/>validate, chunk"]
+    schema[("config/schema.default.json")]
+    extract["extract.py<br/>LLM extraction, cached"]
+    gbuild["graph.py<br/>anchors, merge, hubs,<br/>FOLLOWS_UP + SUPERSEDES"]
+    embed["EmbedCache<br/>embed chunks + nodes"]
   end
-  subgraph Live["App (TypeScript, Next.js)"]
+  art[("artifacts/<br/>index.json, embeddings.bin,<br/>graph.json, entity_embeddings.bin")]
+  subgraph Models["Model providers"]
     direction TB
-    art --> store[in-memory store<br/>cosine scan + graph traversal]
-    store --> agent[triage → architecture A / B / C]
-    agent --> ui[chat · /graph · /corpus · /about]
+    llm["LLM_PROVIDER<br/>Anthropic API or Bedrock"]
+    emb["EMBED_PROVIDER<br/>hash, Cohere or Bedrock"]
+    rr["RERANK_PROVIDER<br/>none, Cohere or Bedrock"]
   end
+  subgraph App["App: Next.js, app/src"]
+    direction TB
+    mem[("in-memory stores<br/>retrieval/store.ts, graph/store.ts")]
+    route["/api/chat<br/>triage + architecture A, B or C"]
+    ui["chat, /corpus, /graph, /about"]
+  end
+  user["user"]
+  subgraph Eval["eval/"]
+    direction TB
+    reval["run_retrieval.py<br/>via meetgraph/retrieval.py"]
+    aeval["run_agent_eval.py<br/>+ judge.py"]
+  end
+
+  ami --> files
+  files --> load
+  load --> embed
+  load --> extract
+  schema --> extract
+  extract --> gbuild
+  load --> gbuild
+  gbuild --> embed
+  embed --> art
+  gbuild --> art
+  extract -.-> llm
+  embed -.-> emb
+  art --> mem
+  mem --> route
+  route -.-> llm
+  route -.-> emb
+  route -.-> rr
+  route --> ui
+  user --> ui
+  art --> reval
+  aeval -->|"HTTP"| route
+  aeval -.-> llm
+
+  classDef code fill:#e6f4f1,stroke:#0f766e,color:#15171c;
+  classDef agent fill:#fdf1e3,stroke:#b45309,color:#15171c;
+  classDef store fill:#eef1f5,stroke:#475569,color:#15171c;
+  classDef human fill:#e8eefc,stroke:#1d4ed8,color:#15171c;
+  class ami,load,gbuild,embed,ui,reval code
+  class extract,llm,emb,rr,route,aeval agent
+  class files,schema,art,mem store
+  class user human
 ```
 
-The indexer (`meetgraph/`) loads and validates the meeting files, chunks notes and transcripts, embeds the
-chunks (cached on disk), builds the deterministic part of the graph from attendee lists, runs LLM extraction
-(cached per meeting, prompt and model), merges near-duplicate entities, computes the temporal edges and writes
-`index.json`, `embeddings.bin` and `graph.json`. The app (`app/`) loads those into memory and serves the agent.
+Two halves meet only at `artifacts/`: the Python indexer writes static files once, and the Next.js app loads them
+into memory, so nothing at serve time needs a database. People and organisations come from attendee lists
+(`graph.py`); only the schema's other types come from the LLM, and the temporal edges are computed after the
+merge. The retrieval eval reads the same artifacts through a Python twin of the app's retriever, while the agent
+eval calls the running app over HTTP.
+
+## Agent workflow
+
+```mermaid
+flowchart TD
+  req["POST /api/chat"] --> cfg{"chatConfigured()?"}
+  cfg -- "no key" --> e503["503: says which variable to set"]
+  cfg -- yes --> trim["trimHistory: drop oldest turns<br/>past about 12k tokens"]
+  trim --> tri["triage() on the fast model"]
+  tri --> intent{"intent?"}
+  intent -- conversational --> direct["answer directly<br/>no tools, maxSteps 1"]
+  intent -- system --> meta["answer from metaPrompt<br/>no tools"]
+  intent -- "corpus, or unparsed reply" --> arch{"architecture<br/>from the sidebar"}
+  arch -- "A, default" --> agentA["tool-calling agent<br/>parallel calls in one step"]
+  agentA --> more{"needs more?<br/>under maxSteps 8"}
+  more -- yes --> tools["semantic_search, hyde if vague<br/>keyword_search, graph_retrieve<br/>expand_graph, get_meeting"]
+  tools -- "results, or an error object" --> agentA
+  more -- no --> out
+  arch -- B --> pipeB["semanticSearch limit 8<br/>with graphRetrieve limit 20<br/>+ full notes of top 3"]
+  pipeB --> ansB["one grounded answer<br/>tools not offered"]
+  arch -- C --> plan["planner: 1 to 4 sub-queries<br/>as a JSON array"]
+  plan --> parsed{"JSON parsed?"}
+  parsed -- no --> single["use the original question"]
+  parsed -- yes --> workers["per sub-query: semanticSearch 6<br/>with graphRetrieve 15"]
+  single --> workers
+  workers --> synth["synthesizer answer"]
+  ansB --> out
+  synth --> out
+  direct --> out
+  meta --> out
+  out{"quota error before any output<br/>and FALLBACK_* set?"}
+  out -- yes --> fb["re-run the answer on the<br/>OpenAI-compatible fallback"]
+  out -- no --> stream["stream answer with citations<br/>X-Retrieved-Meetings header"]
+  fb --> stream
+
+  classDef code fill:#e6f4f1,stroke:#0f766e,color:#15171c;
+  classDef agent fill:#fdf1e3,stroke:#b45309,color:#15171c;
+  classDef store fill:#eef1f5,stroke:#475569,color:#15171c;
+  classDef human fill:#e8eefc,stroke:#1d4ed8,color:#15171c;
+  class req,e503,trim,tools,pipeB,single,workers,stream,fb code
+  class tri,direct,meta,agentA,ansB,plan,synth agent
+```
+
+A cheap triage call decides whether to search at all, and an unparseable triage reply counts as `corpus`, so
+retrieval is the safe default. Only architecture A lets the model choose tools and loop (at most 8 steps, and a
+failed tool returns an error object the model can work around); B and C retrieve in fixed code and make a single
+answer call. The optional fallback model takes over only on a quota or throttle error, at triage or before the
+answer has produced any output.
 
 ## Design decisions
 
@@ -80,18 +175,7 @@ of the short query. Relationship and history questions go to the graph, which re
 an entity in date order. A single similarity pipeline is simpler, but it ranks the long tail of a customer
 history poorly, whereas graph membership is complete by construction.
 
-```mermaid
-flowchart LR
-  q[user message] --> tri{triage<br/>fast model}
-  tri -- conversational --> direct[answer directly]
-  tri -- about the assistant --> meta[answer from self-knowledge]
-  tri -- needs the meetings --> arch{architecture}
-  arch -- A --> a[tool-calling agent<br/>parallel search + graph,<br/>expand hops if needed]
-  arch -- B --> b[fixed pipeline<br/>hybrid ∥ graph → one answer]
-  arch -- C --> c[planner → sub-queries<br/>→ retrieval each → synthesis]
-```
-
-A fast-model triage call first decides whether a message needs the meetings at all (no search on "thanks").
+As the agent workflow above shows, a fast-model triage call first decides whether a message needs the meetings at all (no search on "thanks").
 Then one of three architectures runs, chosen in the sidebar: **A** is one agent with all tools, searching in
 parallel and expanding graph hops only when needed; **B** is a fixed pipeline with no agency, kept as the
 control; **C** plans sub-queries first. All three call the same retrieval functions, so comparing them measures
@@ -195,9 +279,9 @@ graph tools and the graph viewer all read the schema from the index.
 ### A public corpus: AMI
 
 [`adapters/ami.py`](adapters/ami.py) downloads the manual annotations of the
-[AMI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/corpus/) (about 23 MB, cached outside the repo) and
-converts the 142 meetings that have a human-written summary: the summary (abstract, decisions, actions, open
-problems) becomes the notes, and the word-level transcription becomes speaker turns.
+[AMI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/corpus/) (about 23 MB, cached in `~/.cache/meetgraph/ami`,
+outside the repo) and converts the 142 meetings that have a human-written summary: the summary (abstract,
+decisions, actions, open problems) becomes the notes, and the word-level transcription becomes speaker turns.
 
 ```bash
 .venv/bin/python -m adapters.ami --out data/ami/meetings
@@ -207,16 +291,6 @@ problems) becomes the notes, and the word-level transcription becomes speaker tu
 The AMI Meeting Corpus is released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by the AMI
 Consortium; cite Carletta, J. et al. (2005), *The AMI Meeting Corpus: A Pre-announcement*, MLMI 2005. None of it
 is committed to this repository.
-
-### A public corpus: AMI
-
-[`adapters/ami.py`](adapters/ami.py) downloads the manual annotations of the
-[AMI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/corpus/) (about 23 MB, cached in `~/.cache/meetgraph/ami`,
-outside the repo) and converts the 142 meetings that have a human-written summary: the summary (abstract,
-decisions, actions, open problems) becomes the notes and the word-level transcription becomes speaker turns.
-The AMI Meeting Corpus is released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by the AMI
-Consortium; cite Carletta, J. et al. (2005), *The AMI Meeting Corpus: A Pre-announcement*, MLMI 2005. None of it
-is committed here.
 
 ## Models and configuration
 
