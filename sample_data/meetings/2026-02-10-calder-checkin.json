@@ -1,0 +1,11 @@
+{
+  "title": "Calder Logistics check-in",
+  "date": "2026-02-10T15:00:00Z",
+  "tags": ["customer"],
+  "attendees": [
+    {"name": "Priya Natarajan", "email": "priya@fernhill.example", "organization": "Fernhill"},
+    {"name": "Daniel Brandt", "email": "daniel.brandt@calder.example", "organization": "Calder Logistics"},
+    {"name": "Lena Fischer", "email": "lena.fischer@calder.example", "organization": "Calder Logistics"}
+  ],
+  "notes": "## Status\n- SSO is live. 120 of 140 seats active.\n- The export outage on 14 January hit Lena's team during their weekly planning run. Background exports have worked since.\n- Daniel asked for a second region: they are opening a depot in Canada and want data residency there too.\n\n## Feedback\nDispatchers like the route reports; drivers rarely log in. Daniel asked whether they really need driver seats.\n\n## Action items\n- Priya: raise multi-region data residency with product.\n- Priya: share the active-user pricing proposal with Daniel."
+}

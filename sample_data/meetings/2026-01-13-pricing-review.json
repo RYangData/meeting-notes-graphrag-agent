@@ -1,0 +1,11 @@
+{
+  "title": "Pricing review",
+  "date": "2026-01-13T11:00:00Z",
+  "tags": ["planning", "pricing"],
+  "attendees": [
+    {"name": "Sofia Marchetti", "email": "sofia@fernhill.example", "organization": "Fernhill", "role": "Head of product"},
+    {"name": "Maya Okafor", "email": "maya@fernhill.example", "organization": "Fernhill"},
+    {"name": "Priya Natarajan", "email": "priya@fernhill.example", "organization": "Fernhill"}
+  ],
+  "notes": "## Context\nWe still charge per seat. Customers with many occasional users (drivers, teachers) say the per-seat price punishes them.\n\n## Discussion\n- Sofia proposed a usage-based tier: a platform fee plus a price per active user per month.\n- Priya said Calder Logistics and Pinewood Schools would both benefit, and Ostrava Health would pay slightly more.\n- Maya warned that usage-based pricing depends on the billing migration, because the old billing system cannot meter active users.\n\n## Decisions\n- Introduce an active-user pricing tier, but only after the billing migration is live.\n\n## Action items\n- Sofia: model the revenue impact for the top 20 accounts.\n- Priya: collect feedback from three customers on the proposed tier."
+}

@@ -1,0 +1,27 @@
+[project]
+name = "meetgraph"
+version = "0.1.0"
+description = "Indexing (chunks, embeddings, LLM-extracted knowledge graph) and the evaluation harness for the meeting-notes GraphRAG agent"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40",
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+    "rapidfuzz>=3.0",
+]
+
+[project.optional-dependencies]
+bedrock = ["boto3>=1.35"]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["meetgraph", "adapters"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

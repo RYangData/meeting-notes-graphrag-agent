@@ -1,0 +1,17 @@
+{
+  "title": "Ostrava Health quarterly business review",
+  "date": "2026-01-27T13:00:00Z",
+  "tags": ["customer"],
+  "attendees": [
+    {"name": "Priya Natarajan", "email": "priya@fernhill.example", "organization": "Fernhill"},
+    {"name": "Sofia Marchetti", "email": "sofia@fernhill.example", "organization": "Fernhill"},
+    {"name": "Marek Novak", "email": "marek.novak@ostrava-health.example", "organization": "Ostrava Health", "role": "IT manager"}
+  ],
+  "notes": "## Summary\nOstrava Health has used the product for two years across 6 clinics. Usage is flat. Marek is under pressure to cut software spend by 15% this year.\n\n## Concerns\n- Marek asked whether the new pricing would raise their bill. Sofia said the active-user tier is optional and they can stay on per-seat pricing.\n- Audit logs: their compliance team wants a 2-year retention period; we keep 1 year today.\n\n## Risk\nPriya flagged Ostrava Health as a renewal risk. Renewal is in June.\n\n## Action items\n- Sofia: check the cost of 2-year audit log retention.\n- Priya: schedule a usage review with each clinic lead.",
+  "transcript": [
+    {"speaker": "Marek", "text": "I have to be honest, finance is asking me to cut fifteen percent."},
+    {"speaker": "Sofia", "text": "The new tier is optional. Nobody gets moved without agreeing to it."},
+    {"speaker": "Marek", "text": "Good. The other thing is audit logs. Compliance wants two years."},
+    {"speaker": "Priya", "text": "We keep one year today. Let us look at what two would take."}
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "description": "Default knowledge-graph schema for general meeting notes. Copy this file, edit it, and pass --schema to the indexer to tune the graph to your own meetings.",
+  "anchor_types": {
+    "Person": "A meeting attendee. Created deterministically from the attendee list, never by the LLM.",
+    "Organization": "An attendee's organisation (from the attendee's organization field, else their email domain). Created deterministically."
+  },
+  "entity_types": [
+    {"name": "Team", "meeting_rel": "MENTIONED", "per_meeting": false,
+     "description": "A named team, squad or department (e.g. \"platform team\", \"support\")."},
+    {"name": "Project", "meeting_rel": "DISCUSSED", "per_meeting": false,
+     "description": "A named initiative, workstream or launch (e.g. \"billing migration\", \"mobile v2\")."},
+    {"name": "Topic", "meeting_rel": "DISCUSSED", "per_meeting": false,
+     "description": "A recurring theme. Short canonical lowercase label (e.g. \"pricing\", \"hiring\", \"incident response\")."},
+    {"name": "Customer", "meeting_rel": "MENTIONED", "per_meeting": false,
+     "description": "A customer, client or prospect organisation that is talked about (not necessarily present)."},
+    {"name": "Decision", "meeting_rel": "PRODUCED", "per_meeting": true,
+     "description": "A decision or agreement reached in the meeting. The label is the decision statement."},
+    {"name": "ActionItem", "meeting_rel": "PRODUCED", "per_meeting": true,
+     "description": "A concrete next step or commitment, with its owner if stated. The label is the action."}
+  ],
+  "relation_types": [
+    {"name": "ABOUT", "description": "A Decision or ActionItem is about a Project, Topic, Customer or Team."},
+    {"name": "WORKS_ON", "description": "A Team works on a Project."},
+    {"name": "OWNED_BY", "description": "An ActionItem or Project is owned by a Team."},
+    {"name": "RELATES_TO", "description": "Two Topics, Projects or Customers are related."}
+  ],
+  "temporal": {
+    "follows_up_types": ["Person", "Organization", "Customer", "Project"],
+    "supersedes": {"type": "Decision", "via": "ABOUT", "anchor_types": ["Project", "Topic"]}
+  },
+  "meeting_types": {
+    "standup": ["standup", "stand-up", "daily sync"],
+    "planning": ["planning", "sprint", "roadmap", "quarterly"],
+    "customer_call": ["customer", "client", "sales", "demo", "onboarding call"],
+    "one_on_one": ["1:1", "one on one", "1-1"],
+    "retro": ["retro", "retrospective", "post-mortem", "postmortem", "incident review"],
+    "hiring": ["candidate", "hiring panel"]
+  },
+  "hub_threshold": 0.5,
+  "fuzzy_merge_threshold": 88
+}

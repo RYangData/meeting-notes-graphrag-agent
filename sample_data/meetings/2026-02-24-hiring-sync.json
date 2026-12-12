@@ -1,0 +1,10 @@
+{
+  "title": "Platform hiring sync",
+  "date": "2026-02-24T10:30:00Z",
+  "tags": ["hiring panel"],
+  "attendees": [
+    {"name": "Maya Okafor", "email": "maya@fernhill.example", "organization": "Fernhill"},
+    {"name": "Grace Achebe", "email": "grace@fernhill.example", "organization": "Fernhill"}
+  ],
+  "notes": "## Notes\n- The platform team has one open backend role. Two candidates are in the final round.\n- Grace asked for the new hire to spend their first two weeks shadowing support, as Arjun did.\n\n## Decisions\n- New platform engineers shadow support for their first two weeks.\n\n## Action items\n- Maya: close the backend role by mid-March."
+}
